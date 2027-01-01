@@ -19,18 +19,16 @@ button,input{font:inherit;color:inherit}
 button{background:none;border:0;padding:0 10px;min-height:44px;min-width:44px;cursor:pointer;border-radius:4px}
 :focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
-/* The cover: the title page in black ink on white, lying on the notebook's cloth */
-#cover{min-height:100vh;min-height:100dvh;display:flex;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));
-  background:#b1a89c url(cloth.webp) center/cover;text-align:center}
-#cover .page{width:100%;max-width:600px;margin:0 auto;padding:28px 18px;background:#fff;color:#000;border-radius:2px 5px 5px 2px;
-  box-shadow:0 1px 0 rgba(0,0,0,.18),0 14px 30px -14px rgba(0,0,0,.6);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,5vh,52px)}
-#cover img{display:block;width:min(66vw,400px,56vh);height:auto}
+/* The cover: the notebook's own cloth, and the title page's own handwriting */
+#cover{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,5vh,52px);
+  padding:max(28px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
+  background:#b1a89c url(cloth.webp) center/cover;color:#000;text-align:center}
+#cover img{display:block;width:min(74vw,400px,58vh);height:auto}
 #cover h1{margin:0;font-size:0}
 #cover .go{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px}
-#cover .go button{padding:0 22px;border:1.5px solid #000}
+#cover .go button{padding:0 22px;border:1.5px solid #000;background:#fff}
 #cover .go button:first-child{background:#000;color:#fff}
-#cover .small{margin:0;font-size:16px}
+#cover .small{margin:0;font-size:16px;background:#fff;padding:4px 12px;border-radius:4px}
 
 /* The book: one page at a time */
 #book{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;color:var(--on-cloth);
