@@ -18,11 +18,11 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<section id="cover">
+<section id="cover"><div class="page">
   <h1><img src="ink/0292.webp" alt="The Big Book of little poems. by Charles E. Stern"></h1>
   <div class="go"><button id="start">Start reading</button><button id="any">Open anywhere</button></div>
   <p class="small"><a href="all.html">All the poems on one page</a></p>
-</section>
+</div></section>
 
 <section id="book" hidden>
   <div class="bar">
@@ -155,10 +155,10 @@ async function draw(p) {
   const im = new Image(); im.src = 'ink/' + p.f + '.webp'; await im.decode();
   await document.fonts.load('italic 32px Spectral');
   const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const c = cv.getContext('2d');
-  c.fillStyle = '#f4f3ef'; c.fillRect(0, 0, 1080, 1350);
+  c.fillStyle = '#fff'; c.fillRect(0, 0, 1080, 1350);
   const k = Math.min(880 / p.w, 1030 / p.h, 1.5), w = p.w * k, h = p.h * k;
   c.drawImage(im, (1080 - w) / 2, 100 + (1030 - h) / 2, w, h);
-  c.fillStyle = '#5d564e'; c.font = 'italic 32px Spectral, Georgia, serif'; c.fillText('Charles E. Stern', 90, 1276);
+  c.fillStyle = '#000'; c.font = 'italic 32px Spectral, Georgia, serif'; c.fillText('Charles E. Stern', 90, 1276);
   c.textAlign = 'right'; c.fillText('The Big Book of Little Poems', 990, 1276);
   return new Promise(r => cv.toBlob(r, 'image/jpeg', .93));
 }
