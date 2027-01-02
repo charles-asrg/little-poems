@@ -103,3 +103,5 @@ dialog .in p{margin:0 0 12px}
 #post .hint{text-align:center;min-height:1.5em;margin:0}
 button:disabled{opacity:.4;cursor:default}
 @media (max-width:350px){.acts2 button{padding:0 5px;font-size:15px}}
+dialog h3{font-weight:500;font-size:19px;margin:20px 0 6px}
+.tip{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:4px;background:#000;color:#fff;text-decoration:none}
