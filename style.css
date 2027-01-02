@@ -79,3 +79,5 @@ dialog .in p{margin:0 0 12px}
 .turn button:disabled{opacity:.3;cursor:default}
 .acts{display:grid;gap:8px;margin-bottom:20px}
 .acts button{border:1px solid var(--quiet)}
+#toc .part{padding:22px 10px 6px;font-weight:500;font-size:19px}
+.all h2.part{margin:56px 0 24px;font-size:24px;font-weight:500;line-height:1.2;color:var(--ink)}
