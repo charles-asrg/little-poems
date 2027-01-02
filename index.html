@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<section id="cover">
+<section id="cover" class="cover">
   <h1><img src="cover.webp" alt="The Big Book of little poems. by Charles E. Stern"></h1>
   <div class="go"><button id="start">Start reading</button><button id="any">Open anywhere</button></div>
   <p class="small"><a href="all.html">All the poems on one page</a></p>
@@ -29,7 +29,7 @@
     <button class="home" id="home">The Big Book of Little Poems</button>
     <span class="group"><button id="openToc">Contents</button><button id="openMore">More</button></span>
   </div>
-  <div id="sheet" tabindex="-1" aria-live="polite"></div>
+  <div id="sheet" class="sheet" tabindex="-1" aria-live="polite"></div>
   <div class="bar bottom">
     <span class="views" role="group" aria-label="Show the page">
       <button data-view="ink">Handwriting</button><button data-view="text">Text</button><button data-view="photo">Photo</button>
@@ -46,13 +46,14 @@
 <dialog id="more" aria-labelledby="moreT">
   <div class="head"><div class="row"><h2 id="moreT">More</h2><button data-close aria-label="Close">✕</button></div></div>
   <div class="in">
-    <div class="acts"><button id="share">Share this poem</button><button id="picture">Save as a picture</button><button id="anywhere">Open anywhere</button></div>
+    <div class="acts"><button id="share">Share this poem</button><button id="picture">Save as a picture</button><button id="anywhere">Open anywhere</button><button id="sound" aria-pressed="true">Page-turn sound: on</button></div>
     <p><strong>Handwriting</strong> is the finished poem set in the author's own letters: one best example of each, picked from the notebook and drawn as a clean outline. <strong>Text</strong> is the same poem in type. <strong>Photo</strong> is the notebook page itself, with the first spelling, crossings-out and all.</p>
-    <p>Swipe, or use the arrow keys, to turn the page.</p>
+    <p>Swipe, or use the arrow keys, to turn the page. On an iPhone, the page-turn sound is off when the phone is set to silent.</p>
     <p>Also by Charles E. Stern: <a href="https://charles-asrg.github.io/250/">Two Hundred and Fifty</a></p>
     <p>Copyright © 2027 Charles E. Stern. All rights reserved.</p>
   </div>
 </dialog>
+<div id="stage" aria-hidden="true"></div>
 <div id="say" role="status"></div>
 <noscript><p><a href="all.html">Read all the poems on one page.</a></p></noscript>
 
@@ -76,20 +77,23 @@ function poem(p) {
   return div;
 }
 function picture(p, kind) {
-  const im = new Image(); im.decoding = 'async';
+  const im = new Image(); im.decoding = 'sync';
   im.className = kind === 'ink' ? 'ink' : 'shot';
   im.alt = (kind === 'ink' ? 'In the author\'s handwriting: ' : 'Photo of the notebook page: ') + flat(p);
   if (kind === 'ink') { im.width = Math.round(p.w * .5); im.height = Math.round(p.h * .5); im.style.width = `min(100%, ${Math.round(p.w * .58)}px)`; im.style.height = 'auto'; }
   im.src = file(p, kind);
   return im;
 }
-function show() {
-  const p = POEMS[at], sheet = $('sheet');
+// What is on the page, without touching the address, title or buttons.
+const face = (p, kind) => kind === 'text' ? poem(p) : picture(p, kind);
+function paint(i) { const sheet = $('sheet'); sheet.className = 'sheet ' + view; sheet.replaceChildren(face(POEMS[i], view)); sheet.scrollTop = 0; }
+function show(painted) {
+  const p = POEMS[at];
   $('cover').hidden = true; $('book').hidden = false;
-  sheet.className = view; sheet.replaceChildren(view === 'text' ? poem(p) : picture(p, view)); sheet.scrollTop = 0;
+  if (!painted) paint(at);
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
   $('where').textContent = `${at + 1} / ${POEMS.length}`;
-  $('prev').disabled = at === 0; $('next').disabled = at === POEMS.length - 1;
+  $('prev').setAttribute('aria-label', at ? 'Previous poem' : 'Back to the cover'); $('next').disabled = at === POEMS.length - 1;
   document.title = `${first(p)} · ${TITLE}`;
   const want = '#' + (at + 1) + (view === 'ink' ? '' : '/' + view);
   if (location.hash !== want) history.replaceState(null, '', want);
@@ -99,32 +103,181 @@ function cover() {
   $('book').hidden = true; $('cover').hidden = false; document.title = TITLE;
   history.replaceState(null, '', location.pathname + location.search);
 }
-// Opening the book from the cover adds a step, so the back button returns to the cover.
-function open(i) { if ($('book').hidden) history.pushState(null, '', '#' + (i + 1)); at = i; show(); }
-const go = n => { const i = at + n; if (i >= 0 && i < POEMS.length) { at = i; show(); } };
-const any = () => { let i; do i = Math.floor(Math.random() * POEMS.length); while (i === at); open(i); };
+// Turning a page. COVER stands for the cover, which comes before the first poem.
+const COVER = -1, here = () => $('book').hidden ? COVER : at, calm = matchMedia('(prefers-reduced-motion: reduce)');
+let leaf = null;   // the page in the air: {to, from, ahead, p (0 flat on the right, 1 turned over), ...}
+
+// A copy of a page in upright strips, each hinged on the one before, so the paper bends as it turns.
+function strips(el, box, n) {
+  const w = box.width / n, root = document.createElement('div'); let into = root;
+  root.className = 'leaf'; root.style.cssText = `left:${box.left}px;top:${box.top}px;width:${w}px;height:${box.height}px`;
+  const joints = [], lights = [], top = el.scrollTop, copies = [];
+  for (let i = 0; i < n; i++) {
+    const j = document.createElement('div'), f = document.createElement('div'), b = document.createElement('div'), l = document.createElement('div'), c = el.cloneNode(true);
+    c.removeAttribute('id'); c.hidden = false; c.classList.add('copy'); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+    c.style.cssText = `left:${-i * w}px;width:${box.width}px;height:${box.height}px`;
+    j.className = 'joint'; j.style.width = w + 'px'; if (i) j.style.left = w + 'px';
+    f.className = 'front'; b.className = 'back'; l.className = 'light';
+    f.append(c, l); j.append(f, b); into.append(j); into = j; joints.push(j); lights.push(l); copies.push(c);
+  }
+  return {root, joints, lights, settle: () => copies.forEach(c => c.scrollTop = top)};
+}
+function pose(p) {
+  leaf.p = p; const n = leaf.joints.length, lift = Math.sin(Math.PI * p), root = -180 * Math.pow(p, n > 1 ? 1.35 : 1);
+  leaf.joints.forEach((j, i) => {
+    j.style.transform = `rotateY(${i ? -62 * lift / (n - 1) : root}deg)`;
+    leaf.lights[i].style.opacity = lift * (.10 + .22 * i / n);
+  });
+  leaf.shade.style.opacity = 1 - p;
+  $('stage').style.opacity = p > .88 ? (1 - p) / .12 : 1;
+}
+function lift(to) {
+  drop();
+  const from = here(); if (to === from || to < COVER || to >= POEMS.length) return false;
+  const ahead = to > from, book = $('book'), sheet = $('sheet'), cov = $('cover'), cloth = from === COVER || to === COVER;
+  let el, box;
+  if (cloth) {
+    el = cov; if (from === COVER) { book.hidden = false; paint(to); $('where').textContent = `${to + 1} / ${POEMS.length}`; }
+    box = {left: 0, top: 0, width: document.documentElement.clientWidth, height: innerHeight};
+  } else {
+    box = sheet.getBoundingClientRect();
+    if (ahead) { el = sheet.cloneNode(true); }
+    else { el = document.createElement('div'); el.className = 'sheet ' + view; el.append(face(POEMS[to], view)); }
+  }
+  const s = strips(el, box, cloth ? 1 : 9); if (!cloth && ahead) { const t = sheet.scrollTop; s.settle = () => s.root.querySelectorAll('.copy').forEach(c => c.scrollTop = t); }
+  const shade = document.createElement('div'); shade.className = 'shade'; shade.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`;
+  const stage = $('stage'); stage.style.perspective = Math.max(2000, box.width * 3.2) + 'px'; stage.style.perspectiveOrigin = `${box.left + box.width / 2}px ${box.top + box.height / 2}px`;
+  stage.replaceChildren(shade, s.root); s.settle();
+  if (cloth) cov.hidden = true;
+  else if (ahead) paint(to);
+  leaf = {...s, shade, to, from, ahead, p: ahead ? 0 : 1, frame: 0};
+  pose(leaf.p); return true;
+}
+// Lay the page down: on the new side if done, or back where it came from.
+function land(done) {
+  const l = leaf; leaf = null; cancelAnimationFrame(l.frame);
+  if (!done) {
+    if (l.from === COVER) { $('book').hidden = true; $('cover').hidden = false; }
+    else if (l.ahead) { paint(l.from); }
+  } else if (l.to === COVER) cover();
+  else {
+    if (l.from === COVER) history.pushState(null, '', '#' + (l.to + 1));   // so the back button returns to the cover
+    at = l.to; show(l.ahead);
+  }
+  $('stage').replaceChildren();
+}
+const drop = () => { if (leaf) land(leaf.done); };
+function settle(done, ms) {
+  const a = leaf.p, b = done === leaf.ahead ? 1 : 0, t0 = performance.now(), me = leaf, dragged = a > 0 && a < 1;
+  me.done = done; ms *= Math.max(.35, Math.abs(b - a));
+  const step = now => {
+    if (leaf !== me) return;
+    const t = Math.min(1, Math.max(0, now - t0) / ms), e = dragged ? 1 - (1 - t) ** 2 : t < .5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2;
+    pose(a + (b - a) * e);
+    if (t < 1) me.frame = requestAnimationFrame(step); else land(done);
+  };
+  me.frame = requestAnimationFrame(step);
+}
+function turn(to) {
+  drop(); const from = here(); if (to === from || to < COVER || to >= POEMS.length) return;
+  rustle(from === COVER || to === COVER);
+  if (calm.matches) { if (to === COVER) return cover(); if (from === COVER) history.pushState(null, '', '#' + (to + 1)); at = to; return show(); }
+  lift(to); settle(true, from === COVER || to === COVER ? 800 : 620);
+}
+const go = n => { drop(); turn(here() + n); };
+const any = () => { let i; drop(); do i = Math.floor(Math.random() * POEMS.length); while (i === at); turn(i); };
+
+// The sound of a page, made here from soft noise. Web Audio keeps quiet when an iPhone is set to silent.
+let sound = true, air, paper;
+try { sound = localStorage.getItem('bblp-sound') !== 'off'; } catch (e) {}
+function sheetOfPaper(rate) {
+  const n = Math.round(rate * .55), buf = air.createBuffer(1, n, rate), d = buf.getChannelData(0), hump = (t, c, w) => Math.exp(-(((t - c) / w) ** 2));
+  let low = 0, high = 0, grain = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate, x = Math.random() * 2 - 1, bright = .14 + .28 * hump(t, .2, .12);
+    low += bright * (x - low); high += .045 * (low - high);          // a band of noise that brightens as the page swings
+    if (Math.random() < 90 / rate) grain = .3 + Math.random() * .7;  // small crackles of the paper
+    grain *= Math.exp(-420 / rate);
+    d[i] = (low - high) * (.55 * hump(t, .09, .05) + hump(t, .24, .09) + .5 * hump(t, .41, .035)) * (.65 + 1.1 * grain) * Math.min(1, (n - i) / (rate * .05));
+  }
+  let peak = 0; for (const v of d) peak = Math.max(peak, Math.abs(v));
+  for (let i = 0; i < n; i++) d[i] *= .5 / peak;
+  return buf;
+}
+function wake() {   // browsers allow sound only after a touch, click or key
+  if (!sound) return null;
+  try {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+    if (!air) { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; air = new A(); paper = sheetOfPaper(air.sampleRate); }
+    return air.state === 'running' ? Promise.resolve() : air.resume();
+  } catch (e) { return null; }
+}
+function rustle(cloth) {
+  const ready = wake(), asked = performance.now(); if (!ready) return;
+  ready.then(() => {
+    if (performance.now() - asked > 300) return;   // too late to match the page
+    const s = air.createBufferSource(), g = air.createGain(); s.buffer = paper; s.playbackRate.value = (cloth ? .72 : 1) * (.93 + Math.random() * .14);
+    g.gain.value = .55; s.connect(g).connect(air.destination); s.start();
+  }).catch(() => {});
+}
+const soundLabel = () => { $('sound').textContent = 'Page-turn sound: ' + (sound ? 'on' : 'off'); $('sound').setAttribute('aria-pressed', sound); };
+$('sound').onclick = () => { sound = !sound; try { localStorage.setItem('bblp-sound', sound ? 'on' : 'off'); } catch (e) {} soundLabel(); rustle(); };
+soundLabel();
+addEventListener('click', wake);   // an iPhone may not count a swipe, so any tap gets the sound ready
+
 function route() {
+  drop();
   const m = /^#(\d+)(?:\/(ink|text|photo))?$/.exec(location.hash);
   if (!m || !POEMS[m[1] - 1]) return cover();
   at = m[1] - 1; if (m[2]) view = m[2]; show();
 }
-$('start').onclick = () => open(0); $('any').onclick = any; $('home').onclick = cover;
+$('start').onclick = () => turn(0); $('any').onclick = any; $('home').onclick = () => turn(COVER);
 $('prev').onclick = () => go(-1); $('next').onclick = () => go(1);
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
-  view = b.dataset.view; try { localStorage.setItem('bblp-view', view); } catch (e) {} show();
+  drop(); view = b.dataset.view; try { localStorage.setItem('bblp-view', view); } catch (e) {} show();
 });
 addEventListener('popstate', route); addEventListener('hashchange', route);
 addEventListener('keydown', e => {
-  if ($('book').hidden || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1);
+  if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft' && here() !== COVER) go(-1);
 });
-let from = null;
-$('sheet').addEventListener('touchstart', e => { from = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive: true});
-$('sheet').addEventListener('touchend', e => {
-  if (!from || (window.visualViewport && visualViewport.scale > 1.05)) return;
-  const dx = e.changedTouches[0].clientX - from[0], dy = e.changedTouches[0].clientY - from[1]; from = null;
-  if (Math.abs(dx) > 45 && Math.abs(dx) > 1.6 * Math.abs(dy)) go(dx < 0 ? 1 : -1);
-});
+// The page follows the finger. On the cover a swipe either way opens the first poem.
+let hold = null;
+const zoomed = () => window.visualViewport && visualViewport.scale > 1.05;
+const move = e => {
+  if (!hold) return;
+  const t = e.touches[0], dx = t.clientX - hold.x, dy = t.clientY - hold.y;
+  if (!hold.on) {
+    if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
+    if (Math.abs(dx) < 1.3 * Math.abs(dy)) { hold = null; return; }   // scrolling
+    hold.on = true; hold.side = Math.sign(dx); drop(); hold.to = here() === COVER ? 0 : at - hold.side; hold.back = !(here() === COVER || hold.side < 0);
+    hold.up = !calm.matches && lift(hold.to);
+  }
+  if (e.cancelable) e.preventDefault();
+  if (hold.up && leaf) {   // the loose edge of the page goes where the finger is
+    const grip = Math.min(1, Math.max(0, hold.side * dx) / 90), x = innerWidth / 2 + (hold.back || dx < 0 ? t.clientX - innerWidth / 2 : innerWidth / 2 - t.clientX);
+    const p = Math.acos(Math.min(1, Math.max(0, x / innerWidth))) / Math.PI;
+    pose(hold.back ? 1 - (1 - p) * grip : p * grip);
+  }
+},
+end = e => {
+  const h = hold; hold = null; if (!h || !h.on) return;
+  const far = h.side * (e.changedTouches[0].clientX - h.x), quick = far / Math.max(1, e.timeStamp - h.when) > .35;
+  const yes = e.type === 'touchend' && (far > innerWidth * .28 || (far > 30 && quick));
+  if (!h.up) { if (yes) turn(h.to); return; }
+  if (!leaf) return;
+  if (yes) rustle(leaf.from === COVER || leaf.to === COVER);
+  settle(yes, 560);
+};
+for (const el of [$('sheet'), $('cover')]) el.addEventListener('touchstart', e => {
+  if (e.touches.length > 1) { if (hold && hold.on && leaf) settle(false, 300); hold = null; return; }
+  const t = e.touches[0]; hold = zoomed() ? null : {x: t.clientX, y: t.clientY, when: e.timeStamp, on: false};
+  // listen on the touched element itself: it keeps getting the touch after the page under the finger is swapped
+  if (!hold) return;
+  const at = e.target, off = new AbortController(), stop = ev => { off.abort(); end(ev); };
+  at.addEventListener('touchmove', move, {passive: false, signal: off.signal});
+  at.addEventListener('touchend', stop, {signal: off.signal}); at.addEventListener('touchcancel', stop, {signal: off.signal});
+}, {passive: true});
 
 function list() {
   const q = $('find').value.trim().toLowerCase(), ol = $('toc'); ol.replaceChildren();
@@ -133,7 +286,7 @@ function list() {
     if (p.part && !q) { const h = document.createElement('li'); h.className = 'part'; h.textContent = p.part; ol.append(h); }
     const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('span'), n = document.createElement('span');
     t.textContent = first(p); n.textContent = i + 1; n.className = 'n'; b.append(t, n);
-    b.onclick = () => { $('toc-d').close(); open(i); }; li.dataset.i = i; li.append(b); ol.append(li);
+    b.onclick = () => { $('toc-d').close(); turn(i); }; li.dataset.i = i; li.append(b); ol.append(li);
   });
   if (!ol.children.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = 'No poem has that in it.'; ol.append(li); }
 }

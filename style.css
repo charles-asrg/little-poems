@@ -20,15 +20,15 @@ button{background:none;border:0;padding:0 10px;min-height:44px;min-width:44px;cu
 :focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
 /* The cover: the notebook's own cloth, and the title page's own handwriting */
-#cover{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,5vh,52px);
+.cover{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(24px,5vh,52px);
   padding:max(28px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
   background:#b1a89c url(cloth.webp) center/cover;color:#000;text-align:center}
-#cover img{display:block;width:auto;height:auto;max-width:min(78vw,440px);max-height:64vh;max-height:64dvh}
-#cover h1{margin:0;font-size:0}
-#cover .go{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px}
-#cover .go button{padding:0 22px;border:1.5px solid #000;background:#fff}
-#cover .go button:first-child{background:#000;color:#fff}
-#cover .small{margin:0;font-size:16px;background:#fff;padding:4px 12px;border-radius:4px}
+.cover img{display:block;width:auto;height:auto;max-width:min(78vw,440px);max-height:64vh;max-height:64dvh}
+.cover h1{margin:0;font-size:0}
+.cover .go{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px}
+.cover .go button{padding:0 22px;border:1.5px solid #000;background:#fff}
+.cover .go button:first-child{background:#000;color:#fff}
+.cover .small{margin:0;font-size:16px;background:#fff;padding:4px 12px;border-radius:4px}
 
 /* The book: one page at a time */
 #book{height:100vh;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;color:var(--on-cloth);
@@ -36,22 +36,33 @@ button{background:none;border:0;padding:0 10px;min-height:44px;min-width:44px;cu
 .bar{min-width:0;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 8px;width:100%;max-width:820px;margin:0 auto}
 .bar .home{text-align:left;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .bar .group{display:flex;flex:none}
-#sheet{position:relative;width:min(calc(100vw - 24px),640px);height:100%;margin:0 auto;background:var(--paper);color:var(--ink);
+.sheet{position:relative;width:min(calc(100vw - 24px),640px);height:100%;margin:0 auto;background:var(--paper);color:var(--ink);
   border-radius:2px 5px 5px 2px;box-shadow:0 1px 0 rgba(0,0,0,.18),0 14px 30px -18px rgba(0,0,0,.6);overflow:auto;
   display:flex;padding:clamp(20px,6%,44px)}
-#sheet>*{margin:auto}
-#sheet .ink{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
-#sheet .poem{max-width:100%;font-size:clamp(18px,5.2vw,23px);line-height:1.55}
+.sheet>*{margin:auto}
+.sheet .ink{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.sheet .poem{max-width:100%;font-size:clamp(18px,5.2vw,23px);line-height:1.55}
 .poem p{margin:0;white-space:pre-wrap;padding-left:calc(var(--in,0)*.42em + 1.2em);text-indent:-1.2em;min-height:.9em}
-#sheet.photo{padding:0;background:#15100d}
-#sheet .shot{display:block;width:100%;height:100%;object-fit:contain}
+.sheet.photo{padding:0;background:#15100d}
+.sheet .shot{display:block;width:100%;height:100%;object-fit:contain}
 .views{display:flex}
 .views button{white-space:nowrap}
 .views button[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .turn button{font-size:28px;line-height:1}
 .where{min-width:4.6em;text-align:center;align-self:center;font-variant-numeric:tabular-nums}
 @media (max-width:560px){.bottom{flex-direction:column-reverse;gap:0}.bar{font-size:16px}.bar button{padding:0 7px}}
-@media (prefers-reduced-motion:no-preference){#sheet>*{animation:in .18s ease-out}@keyframes in{from{opacity:0}}}
+
+/* A page being turned: strips of one page, hinged edge to edge, over the page below */
+.sheet,.cover{touch-action:pan-y pinch-zoom}
+#stage{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+#stage:empty{display:none}
+.leaf,.joint{position:absolute;transform-style:preserve-3d}
+.joint{top:0;left:0;height:100%;transform-origin:0 50%;will-change:transform}
+.front,.back{position:absolute;inset:0 -.6px 0 0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.back{transform:rotateY(180deg);background:#f1eeea}
+.front .copy{position:absolute;top:0;max-width:none;min-height:0;margin:0;overflow:hidden;border-radius:0;box-shadow:none}
+.light{position:absolute;inset:0;background:#000;opacity:0}
+.shade{position:absolute;background:linear-gradient(90deg,rgba(0,0,0,.26),rgba(0,0,0,.08) 60%,rgba(0,0,0,.04))}
 
 dialog{width:min(34em,calc(100vw - 20px));max-height:min(86dvh,800px);padding:0;border:0;border-radius:6px;background:var(--paper);color:var(--ink);
   box-shadow:0 24px 60px -20px rgba(0,0,0,.6)}
