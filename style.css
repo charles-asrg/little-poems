@@ -89,6 +89,7 @@ dialog .in p{margin:0 0 12px}
 .all header{padding:40px 0 8px}.all header a{font-size:28px;font-weight:500;line-height:1.2}.all header p{margin:4px 0}
 .all article{padding:26px 0;border-top:1px solid var(--rule)}
 .all h2{margin:0 0 8px;font-size:16px;font-weight:400;color:var(--quiet)}
+.poem .credit{font-size:.72em;margin-top:.6em}
 .all pre{margin:0;font:inherit;font-size:19px;white-space:pre-wrap}
 .all footer{padding:24px 0 48px;color:var(--quiet)}
 .turn button:disabled{opacity:.3;cursor:default}
