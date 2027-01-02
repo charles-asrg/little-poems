@@ -20,35 +20,45 @@
 <body>
 <section id="cover" class="cover">
   <h1><img src="cover.webp" alt="The Big Book of little poems. by Charles E. Stern"></h1>
-  <div class="go"><button id="start">Start reading</button><button id="any">Open anywhere</button></div>
+  <div class="go"><button id="start">Start reading</button><button id="pick">Pick a poem</button><button id="any">Open anywhere</button></div>
   <p class="small"><a href="all.html">All the poems on one page</a></p>
 </section>
 
 <section id="book" hidden>
   <div class="bar">
     <button class="home" id="home">The Big Book of Little Poems</button>
-    <span class="group"><button id="openToc">Contents</button><button id="openMore">More</button></span>
   </div>
   <div id="sheet" class="sheet" tabindex="-1" aria-live="polite"></div>
   <div class="bar bottom">
     <span class="views" role="group" aria-label="Show the page">
       <button data-view="ink">Handwriting</button><button data-view="text">Text</button><button data-view="photo">Photo</button>
     </span>
-    <span class="group turn"><button id="prev" aria-label="Previous poem">‹</button><span class="where" id="where"></span><button id="next" aria-label="Next poem">›</button></span>
+    <span class="group turn"><button id="prev" aria-label="Previous poem">‹</button><button class="where" id="where" aria-haspopup="dialog"></button><button id="next" aria-label="Next poem">›</button></span>
+    <span class="group acts2"><button id="openToc" aria-haspopup="dialog">Pick a poem</button><button id="makePost" aria-haspopup="dialog">Make a post</button><button id="share">Share</button><button id="openMore" aria-haspopup="dialog">More</button></span>
   </div>
 </section>
 
 <dialog id="toc-d" aria-labelledby="tocT">
-  <div class="head"><div class="row"><h2 id="tocT">Contents</h2><button data-close aria-label="Close">✕</button></div>
-  <input id="find" type="search" placeholder="Find a word or line" aria-label="Find a word or line"></div>
+  <div class="head"><div class="row"><h2 id="tocT">Pick a poem</h2><button data-close aria-label="Close">✕</button></div>
+  <input id="find" type="search" placeholder="Number, word or line" aria-label="Find a poem by number, word or line" enterkeyhint="go" autocomplete="off"></div>
   <ol id="toc"></ol>
+</dialog>
+<dialog id="post" aria-labelledby="postT">
+  <div class="head"><div class="row"><h2 id="postT">Make a post</h2><button data-close aria-label="Close">✕</button></div></div>
+  <div class="in">
+    <div class="pair" role="group" aria-label="Size"><button id="pSquare">Post</button><button id="pStory">Story</button></div>
+    <img id="pImg" alt="">
+    <div class="pair acts"><button id="pShare">Share picture</button><button id="pSave">Save picture</button><button id="pCopy">Copy caption</button></div>
+    <p class="hint" id="pHint" aria-live="polite"></p>
+  </div>
 </dialog>
 <dialog id="more" aria-labelledby="moreT">
   <div class="head"><div class="row"><h2 id="moreT">More</h2><button data-close aria-label="Close">✕</button></div></div>
   <div class="in">
-    <div class="acts"><button id="share">Share this poem</button><button id="picture">Save as a picture</button><button id="anywhere">Open anywhere</button><button id="sound" aria-pressed="true">Page-turn sound: on</button></div>
+    <div class="acts"><button id="flip"></button><button id="sound"></button><button id="anywhere">Open anywhere</button></div>
     <p><strong>Handwriting</strong> is the finished poem set in the author's own letters: one best example of each, picked from the notebook and drawn as a clean outline. <strong>Text</strong> is the same poem in type. <strong>Photo</strong> is the notebook page itself, with the first spelling, crossings-out and all.</p>
-    <p>Swipe, or use the arrow keys, to turn the page. On an iPhone, the page-turn sound is off when the phone is set to silent.</p>
+    <p>Swipe, or use the arrow keys, to go from poem to poem. Tap the page number to pick one. An iPhone set to silent won't play the sound.</p>
+    <p>The sound is a recording of real pages by Ben Burnes (public domain).</p>
     <p>Also by Charles E. Stern: <a href="https://charles-asrg.github.io/250/">Two Hundred and Fifty</a></p>
     <p>Copyright © 2027 Charles E. Stern. All rights reserved.</p>
   </div>
@@ -104,7 +114,10 @@ function cover() {
   history.replaceState(null, '', location.pathname + location.search);
 }
 // Turning a page. COVER stands for the cover, which comes before the first poem.
-const COVER = -1, here = () => $('book').hidden ? COVER : at, calm = matchMedia('(prefers-reduced-motion: reduce)');
+const COVER = -1, here = () => $('book').hidden ? COVER : at, still = matchMedia('(prefers-reduced-motion: reduce)');
+const remember = (k, v) => { try { localStorage.setItem('bblp-' + k, v); } catch (e) {} }, recall = k => { try { return localStorage.getItem('bblp-' + k); } catch (e) { return null; } };
+// Page turning is the reader's choice; it starts off for people who ask their device for less motion.
+let flip = recall('flip') ? recall('flip') === 'on' : !still.matches;
 let leaf = null;   // the page in the air: {to, from, ahead, p (0 flat on the right, 1 turned over), ...}
 
 // A copy of a page in upright strips, each hinged on the one before, so the paper bends as it turns.
@@ -181,49 +194,44 @@ function settle(done, ms) {
 function turn(to) {
   drop(); const from = here(); if (to === from || to < COVER || to >= POEMS.length) return;
   rustle(from === COVER || to === COVER);
-  if (calm.matches) { if (to === COVER) return cover(); if (from === COVER) history.pushState(null, '', '#' + (to + 1)); at = to; return show(); }
+  if (!flip) { if (to === COVER) return cover(); if (from === COVER) history.pushState(null, '', '#' + (to + 1)); at = to; return show(); }
   lift(to); settle(true, from === COVER || to === COVER ? 800 : 620);
 }
 const go = n => { drop(); turn(here() + n); };
 const any = () => { let i; drop(); do i = Math.floor(Math.random() * POEMS.length); while (i === at); turn(i); };
 
-// The sound of a page, made here from soft noise. Web Audio keeps quiet when an iPhone is set to silent.
-let sound = true, air, paper;
-try { sound = localStorage.getItem('bblp-sound') !== 'off'; } catch (e) {}
-function sheetOfPaper(rate) {
-  const n = Math.round(rate * .55), buf = air.createBuffer(1, n, rate), d = buf.getChannelData(0), hump = (t, c, w) => Math.exp(-(((t - c) / w) ** 2));
-  let low = 0, high = 0, grain = 0;
-  for (let i = 0; i < n; i++) {
-    const t = i / rate, x = Math.random() * 2 - 1, bright = .14 + .28 * hump(t, .2, .12);
-    low += bright * (x - low); high += .045 * (low - high);          // a band of noise that brightens as the page swings
-    if (Math.random() < 90 / rate) grain = .3 + Math.random() * .7;  // small crackles of the paper
-    grain *= Math.exp(-420 / rate);
-    d[i] = (low - high) * (.55 * hump(t, .09, .05) + hump(t, .24, .09) + .5 * hump(t, .41, .035)) * (.65 + 1.1 * grain) * Math.min(1, (n - i) / (rate * .05));
-  }
-  let peak = 0; for (const v of d) peak = Math.max(peak, Math.abs(v));
-  for (let i = 0; i < n; i++) d[i] *= .5 / peak;
-  return buf;
-}
+// The sound of a page: real recordings, see sound/CREDITS.txt. Web Audio keeps quiet when an iPhone is set to silent.
+let sound = recall('sound') !== 'off', air, files, last = -1; const pages = [];
+function fetchPages() { files = files || Promise.all([1, 2, 3, 4, 5].map(i => fetch(`sound/page-${i}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()))).catch(() => { files = null; return []; }); return files; }
 function wake() {   // browsers allow sound only after a touch, click or key
-  if (!sound) return null;
+  if (!sound || !flip) return null;
   try {
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
-    if (!air) { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; air = new A(); paper = sheetOfPaper(air.sampleRate); }
-    return air.state === 'running' ? Promise.resolve() : air.resume();
+    if (!air) {
+      if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+      air = new A(); const me = air;
+      air.ready = fetchPages().then(all => Promise.all(all.map((b, i) => new Promise((ok, no) => me.decodeAudioData(b.slice(0), ok, no)).then(x => { pages[i] = x; }))));
+    }
+    return Promise.all([air.ready, air.state === 'running' ? null : air.resume()]);
   } catch (e) { return null; }
 }
 function rustle(cloth) {
   const ready = wake(), asked = performance.now(); if (!ready) return;
   ready.then(() => {
-    if (performance.now() - asked > 300) return;   // too late to match the page
-    const s = air.createBufferSource(), g = air.createGain(); s.buffer = paper; s.playbackRate.value = (cloth ? .72 : 1) * (.93 + Math.random() * .14);
-    g.gain.value = .55; s.connect(g).connect(air.destination); s.start();
+    if (!pages.length || performance.now() - asked > 300) return;   // too late to match the page
+    let i; do i = Math.floor(Math.random() * pages.length); while (i === last && pages.length > 1); last = i;
+    const s = air.createBufferSource(), g = air.createGain(); s.buffer = pages[i]; s.playbackRate.value = (cloth ? .8 : 1) * (.96 + Math.random() * .08);
+    g.gain.value = .8; s.connect(g).connect(air.destination); s.start();
   }).catch(() => {});
 }
-const soundLabel = () => { $('sound').textContent = 'Page-turn sound: ' + (sound ? 'on' : 'off'); $('sound').setAttribute('aria-pressed', sound); };
-$('sound').onclick = () => { sound = !sound; try { localStorage.setItem('bblp-sound', sound ? 'on' : 'off'); } catch (e) {} soundLabel(); rustle(); };
-soundLabel();
-addEventListener('click', wake);   // an iPhone may not count a swipe, so any tap gets the sound ready
+function labels() {
+  for (const [id, name, on] of [['flip', 'Page turning', flip], ['sound', 'Page-turn sound', sound]]) { $(id).textContent = `${name}: ${on ? 'on' : 'off'}`; $(id).setAttribute('aria-pressed', on); }
+  $('sound').disabled = !flip;
+}
+$('flip').onclick = () => { drop(); flip = !flip; remember('flip', flip ? 'on' : 'off'); labels(); };
+$('sound').onclick = () => { sound = !sound; remember('sound', sound ? 'on' : 'off'); labels(); rustle(); };
+labels(); if (sound && flip) addEventListener('load', fetchPages);
+addEventListener('touchend', wake, {passive: true}); addEventListener('click', wake);   // an iPhone may not count a swipe, so any tap gets the sound ready
 
 function route() {
   drop();
@@ -251,7 +259,7 @@ const move = e => {
     if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
     if (Math.abs(dx) < 1.3 * Math.abs(dy)) { hold = null; return; }   // scrolling
     hold.on = true; hold.side = Math.sign(dx); drop(); hold.to = here() === COVER ? 0 : at - hold.side; hold.back = !(here() === COVER || hold.side < 0);
-    hold.up = !calm.matches && lift(hold.to);
+    hold.up = flip && lift(hold.to);
   }
   if (e.cancelable) e.preventDefault();
   if (hold.up && leaf) {   // the loose edge of the page goes where the finger is
@@ -280,19 +288,20 @@ for (const el of [$('sheet'), $('cover')]) el.addEventListener('touchstart', e =
 }, {passive: true});
 
 function list() {
-  const q = $('find').value.trim().toLowerCase(), ol = $('toc'); ol.replaceChildren();
+  const q = $('find').value.trim().toLowerCase(), ol = $('toc'), num = /^#?\d+$/.test(q) ? q.replace('#', '') : ''; ol.replaceChildren();
   POEMS.forEach((p, i) => {
-    if (q && !flat(p).toLowerCase().includes(q)) return;
+    if (q && !(num ? String(i + 1).startsWith(num) : flat(p).toLowerCase().includes(q))) return;
     if (p.part && !q) { const h = document.createElement('li'); h.className = 'part'; h.textContent = p.part; ol.append(h); }
     const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('span'), n = document.createElement('span');
     t.textContent = first(p); n.textContent = i + 1; n.className = 'n'; b.append(t, n);
     b.onclick = () => { $('toc-d').close(); turn(i); }; li.dataset.i = i; li.append(b); ol.append(li);
   });
-  if (!ol.children.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = 'No poem has that in it.'; ol.append(li); }
+  if (!ol.children.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = num ? `The poems go from 1 to ${POEMS.length}.` : 'No poem has that in it.'; ol.append(li); }
 }
 $('find').oninput = list;
-$('openToc').onclick = () => { $('find').value = ''; list(); $('toc-d').showModal(); const b = $('toc').querySelector(`[data-i="${at}"]`); if (b) b.scrollIntoView({block: 'center'}); };
-$('openMore').onclick = () => $('more').showModal();
+$('find').onkeydown = e => { const b = e.key === 'Enter' && $('find').value.trim() && $('toc').querySelector('button'); if (b) { e.preventDefault(); b.click(); } };
+$('pick').onclick = $('where').onclick = $('openToc').onclick = () => { drop(); $('find').value = ''; list(); $('toc-d').showModal(); const b = $('toc').querySelector(`[data-i="${at}"]`); if (b) b.scrollIntoView({block: 'center'}); };
+$('openMore').onclick = () => { drop(); $('more').showModal(); };
 document.querySelectorAll('dialog').forEach(d => {
   d.querySelector('[data-close]').onclick = () => d.close();
   d.addEventListener('click', e => { if (e.target === d) d.close(); });
@@ -301,29 +310,45 @@ $('anywhere').onclick = () => { $('more').close(); any(); };
 
 let hush; const say = t => { $('say').textContent = t; clearTimeout(hush); hush = setTimeout(() => $('say').textContent = '', 2600); };
 $('share').onclick = async () => {
-  const url = location.href; $('more').close();
+  drop(); const url = location.href;
   if (navigator.share) { try { await navigator.share({title: document.title, url}); } catch (e) {} return; }
   try { await navigator.clipboard.writeText(url); say('Link copied'); } catch (e) { say('Copy the link from the address bar'); }
 };
-// One poem as a 1080 x 1350 picture, drawn here in the browser.
-async function draw(p) {
+// Make a post, as in Two Hundred and Fifty: the poem as a picture, 1080 x 1350 for the
+// feed or 1080 x 1920 for a story. Drawn here in the browser; nothing is uploaded.
+const post = {story: false, file: null, url: '', run: 0};
+async function drawPost() {
+  const run = ++post.run, n = at, p = POEMS[n], H = post.story ? 1920 : 1350, top = post.story ? 290 : 100, tall = post.story ? 1180 : 1070, line = post.story ? 1560 : 1236;
   const im = new Image(); im.src = file(p, 'ink'); await im.decode();
-  await document.fonts.load('italic 32px Spectral');
-  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; const c = cv.getContext('2d');
-  c.fillStyle = '#fff'; c.fillRect(0, 0, 1080, 1350);
-  const k = Math.min(880 / p.w, 1030 / p.h, 1.5), w = p.w * k, h = p.h * k;
-  c.drawImage(im, (1080 - w) / 2, 100 + (1030 - h) / 2, w, h);
-  c.fillStyle = '#000'; c.font = 'italic 32px Spectral, Georgia, serif'; c.fillText('Charles E. Stern', 90, 1276);
-  c.textAlign = 'right'; c.fillText('The Big Book of Little Poems', 990, 1276);
-  return new Promise(r => cv.toBlob(r, 'image/jpeg', .93));
+  try { await document.fonts.load('italic 31px Spectral'); } catch (e) {}
+  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = H; const c = cv.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, 1080, H);
+  const k = Math.min(900 / p.w, tall / p.h, 1.6), w = p.w * k, h = p.h * k;
+  c.drawImage(im, 90 + (900 - w) / 2, top + (tall - h) / 2, w, h);
+  c.fillStyle = '#bbb'; c.fillRect(90, line, 900, 1.5);
+  c.fillStyle = '#000'; c.font = 'italic 31px Spectral, Georgia, serif'; c.fillText('Charles E. Stern', 90, line + 50);
+  c.textAlign = 'right'; c.fillText('The Big Book of Little Poems', 990, line + 50);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .93)); if (run !== post.run) return;
+  post.file = new File([blob], `little-poem-${n + 1}${post.story ? '-story' : ''}.jpg`, {type: 'image/jpeg'});
+  $('pImg').src = post.url = cv.toDataURL('image/jpeg', .93); $('pImg').alt = 'Picture of the poem: ' + flat(p);
+  $('pShare').hidden = !(navigator.canShare && navigator.canShare({files: [post.file]}));
+  $('pShare').disabled = $('pSave').disabled = false;
 }
-$('picture').onclick = async () => {
-  $('more').close();
-  try {
-    const blob = await draw(POEMS[at]), file = new File([blob], `little-poem-${at + 1}.jpg`, {type: 'image/jpeg'});
-    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files: [file]})) { try { await navigator.share({files: [file]}); return; } catch (e) { if (e.name === 'AbortError') return; } }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); say('Picture saved');
-  } catch (e) { say('The picture could not be made'); }
+const caption = () => POEMS[at].t.split('\n').map(l => l.trim()).join('\n').trim() + `\n\n— Charles E. Stern, The Big Book of Little Poems\nRead the whole book free: ${SITE}`;
+function setPost(story) {
+  post.story = story; post.file = null; $('pShare').disabled = $('pSave').disabled = true; $('pHint').textContent = '';
+  $('pSquare').setAttribute('aria-pressed', !story); $('pStory').setAttribute('aria-pressed', story);
+  drawPost().catch(() => { $('pHint').textContent = 'The picture could not be made in this browser.'; });
+}
+$('makePost').onclick = () => { drop(); $('pImg').removeAttribute('src'); setPost(false); $('post').showModal(); };
+$('pSquare').onclick = () => setPost(false); $('pStory').onclick = () => setPost(true);
+$('pShare').onclick = async () => { if (post.file) try { await navigator.share({files: [post.file]}); } catch (e) {} };
+$('pSave').onclick = () => { if (!post.file) return; const a = document.createElement('a'); a.href = post.url; a.download = post.file.name; document.body.append(a); a.click(); a.remove(); $('pHint').textContent = 'Picture saved'; };
+$('pCopy').onclick = async () => {
+  const t = caption();
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; $('post').append(a); a.select(); document.execCommand('copy'); a.remove(); }
+  $('pHint').textContent = 'Caption copied';
 };
 route();
 </script>

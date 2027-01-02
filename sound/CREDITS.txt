@@ -1,0 +1,4 @@
+page-1 to page-5: real page turns, cut and levelled from "Page Turn" in the pack
+"Books, Paper, Writing (Jan 2021)" by Ben Burnes (abstractionmusic.com).
+License: Creative Commons 0 (public domain). Free to use, change and share, in any book or site.
+The copy used here came from the npm package media-cut-workbench-sounds-sfx 0.1.0 (audio/015-page-turn.wav).
