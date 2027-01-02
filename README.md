@@ -1,4 +1,4 @@
-# The Big Book of Little Poems
+# The BIG BOOK of little poems
 
 A handwritten notebook of little poems by Charles E. Stern.
 

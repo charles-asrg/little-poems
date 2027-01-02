@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Big Book of Little Poems, Charles E. Stern</title>
+<title>The BIG BOOK of little poems, Charles E. Stern</title>
 <meta name="description" content="183 little poems by Charles E. Stern, in the handwriting of the notebook, as clean text, or as the photographed page.">
-<meta property="og:title" content="The Big Book of Little Poems">
+<meta name="apple-mobile-web-app-title" content="The BIG BOOK of little poems">
+<meta property="og:title" content="The BIG BOOK of little poems">
 <meta property="og:description" content="183 little poems by Charles E. Stern, straight from the notebook.">
 <meta property="og:type" content="book">
 <meta property="og:url" content="https://charles-asrg.github.io/little-poems/">
@@ -19,14 +20,14 @@
 </head>
 <body>
 <section id="cover" class="cover">
-  <h1><img src="cover.webp" alt="The Big Book of little poems. by Charles E. Stern"></h1>
+  <h1><img src="cover.webp" alt="The BIG BOOK of little poems. by Charles E. Stern"></h1>
   <div class="go"><button id="start">Start reading</button><button id="pick">Pick a poem</button><button id="any">Open anywhere</button><button id="favs" hidden>Author's favorites</button></div>
   <p class="small"><a href="all.html">All the poems on one page</a></p>
 </section>
 
 <section id="book" hidden>
   <div class="bar">
-    <button class="home" id="home">The Big Book of Little Poems</button>
+    <button class="home" id="home">The BIG BOOK of little poems</button>
     <button class="fav" id="fav" aria-haspopup="dialog" hidden>♥︎ Author's favorite</button>
   </div>
   <div id="sheet" class="sheet" tabindex="-1" aria-live="polite"></div>
@@ -340,14 +341,14 @@ async function drawPost() {
   c.drawImage(im, 90 + (900 - w) / 2, top + (tall - h) / 2, w, h);
   c.fillStyle = '#bbb'; c.fillRect(90, line, 900, 1.5);
   c.fillStyle = '#000'; c.font = 'italic 31px Spectral, Georgia, serif'; c.fillText('Charles E. Stern', 90, line + 50);
-  c.textAlign = 'right'; c.fillText('The Big Book of Little Poems', 990, line + 50);
+  c.textAlign = 'right'; c.fillText('The BIG BOOK of little poems', 990, line + 50);
   const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .93)); if (run !== post.run) return;
   post.file = new File([blob], `little-poem-${n + 1}${post.story ? '-story' : ''}.jpg`, {type: 'image/jpeg'});
   $('pImg').src = post.url = cv.toDataURL('image/jpeg', .93); $('pImg').alt = 'Picture of the poem: ' + flat(p);
   $('pShare').hidden = !(navigator.canShare && navigator.canShare({files: [post.file]}));
   $('pShare').disabled = $('pSave').disabled = false;
 }
-const caption = () => POEMS[at].t.split('\n').map(l => l.trim()).join('\n').trim() + `\n\n— Charles E. Stern, The Big Book of Little Poems\nRead the whole book free: ${SITE}`;
+const caption = () => POEMS[at].t.split('\n').map(l => l.trim()).join('\n').trim() + `\n\n— Charles E. Stern, The BIG BOOK of little poems\nRead the whole book free: ${SITE}`;
 function setPost(story) {
   post.story = story; post.file = null; $('pShare').disabled = $('pSave').disabled = true; $('pHint').textContent = '';
   $('pSquare').setAttribute('aria-pressed', !story); $('pStory').setAttribute('aria-pressed', story);
