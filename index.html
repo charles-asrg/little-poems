@@ -20,13 +20,14 @@
 <body>
 <section id="cover" class="cover">
   <h1><img src="cover.webp" alt="The Big Book of little poems. by Charles E. Stern"></h1>
-  <div class="go"><button id="start">Start reading</button><button id="pick">Pick a poem</button><button id="any">Open anywhere</button></div>
+  <div class="go"><button id="start">Start reading</button><button id="pick">Pick a poem</button><button id="any">Open anywhere</button><button id="favs" hidden>Author's favorites</button></div>
   <p class="small"><a href="all.html">All the poems on one page</a></p>
 </section>
 
 <section id="book" hidden>
   <div class="bar">
     <button class="home" id="home">The Big Book of Little Poems</button>
+    <button class="fav" id="fav" aria-haspopup="dialog" hidden>♥︎ Author's favorite</button>
   </div>
   <div id="sheet" class="sheet" tabindex="-1" aria-live="polite"></div>
   <div class="bar bottom">
@@ -40,7 +41,8 @@
 
 <dialog id="toc-d" aria-labelledby="tocT">
   <div class="head"><div class="row"><h2 id="tocT">Pick a poem</h2><button data-close aria-label="Close">✕</button></div>
-  <input id="find" type="search" placeholder="Number, word or line" aria-label="Find a poem by number, word or line" enterkeyhint="go" autocomplete="off"></div>
+  <input id="find" type="search" placeholder="Number, word or line" aria-label="Find a poem by number, word or line" enterkeyhint="go" autocomplete="off">
+  <div class="pair" id="only" role="group" aria-label="Which poems" hidden><button id="onlyAll">All poems</button><button id="onlyFav">Author's favorites</button></div></div>
   <ol id="toc"></ol>
 </dialog>
 <dialog id="post" aria-labelledby="postT">
@@ -106,6 +108,7 @@ function show(painted) {
   if (!painted) paint(at);
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
   $('where').textContent = `${at + 1} / ${POEMS.length}`;
+  $('fav').hidden = !p.fav;
   $('prev').setAttribute('aria-label', at ? 'Previous poem' : 'Back to the cover'); $('next').disabled = at === POEMS.length - 1;
   document.title = `${first(p)} · ${TITLE}`;
   const want = '#' + (at + 1) + (view === 'ink' ? '' : '/' + view);
@@ -290,20 +293,26 @@ for (const el of [$('sheet'), $('cover')]) el.addEventListener('touchstart', e =
   at.addEventListener('touchend', stop, {signal: off.signal}); at.addEventListener('touchcancel', stop, {signal: off.signal});
 }, {passive: true});
 
+const FAVS = POEMS.some(p => p.fav); let favs = false;   // nothing about favorites shows until the author has picked some
+$('favs').hidden = $('only').hidden = !FAVS;
 function list() {
+  $('onlyAll').setAttribute('aria-pressed', !favs); $('onlyFav').setAttribute('aria-pressed', favs);
   const q = $('find').value.trim().toLowerCase(), ol = $('toc'), num = /^#?\d+$/.test(q) ? q.replace('#', '') : ''; ol.replaceChildren();
   POEMS.forEach((p, i) => {
     if (q && !(num ? String(i + 1).startsWith(num) : flat(p).toLowerCase().includes(q))) return;
-    if (p.part && !q) { const h = document.createElement('li'); h.className = 'part'; h.textContent = p.part; ol.append(h); }
+    if (favs && !p.fav) return;
+    if (p.part && !q && !favs) { const h = document.createElement('li'); h.className = 'part'; h.textContent = p.part; ol.append(h); }
     const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('span'), n = document.createElement('span');
-    t.textContent = first(p); n.textContent = i + 1; n.className = 'n'; b.append(t, n);
+    t.textContent = first(p); n.textContent = i + 1; n.className = 'n'; if (p.fav) { const h = document.createElement('span'); h.className = 'heart'; h.textContent = '♥︎'; h.setAttribute('role', 'img'); h.setAttribute('aria-label', 'Author\'s favorite'); n.prepend(h); } b.append(t, n);
     b.onclick = () => { $('toc-d').close(); turn(i); }; li.dataset.i = i; li.append(b); ol.append(li);
   });
-  if (!ol.children.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = num ? `The poems go from 1 to ${POEMS.length}.` : 'No poem has that in it.'; ol.append(li); }
+  if (!ol.children.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = num && !favs ? `The poems go from 1 to ${POEMS.length}.` : favs ? 'No favorite has that in it.' : 'No poem has that in it.'; ol.append(li); }
 }
 $('find').oninput = list;
 $('find').onkeydown = e => { const b = e.key === 'Enter' && $('find').value.trim() && $('toc').querySelector('button'); if (b) { e.preventDefault(); b.click(); } };
-$('pick').onclick = $('where').onclick = $('openToc').onclick = () => { drop(); $('find').value = ''; list(); $('toc-d').showModal(); const b = $('toc').querySelector(`[data-i="${at}"]`); if (b) b.scrollIntoView({block: 'center'}); };
+const pick = only => { drop(); favs = only; $('find').value = ''; list(); $('toc-d').showModal(); const b = $('toc').querySelector(`[data-i="${at}"]`); if (b) b.scrollIntoView({block: 'center'}); else $('toc-d').scrollTop = 0; };
+$('pick').onclick = $('where').onclick = $('openToc').onclick = () => pick(false); $('favs').onclick = $('fav').onclick = () => pick(true);
+$('onlyAll').onclick = () => { favs = false; list(); }; $('onlyFav').onclick = () => { favs = true; list(); $('toc-d').scrollTop = 0; };
 $('openMore').onclick = () => { drop(); $('more').showModal(); };
 document.querySelectorAll('dialog').forEach(d => {
   d.querySelector('[data-close]').onclick = () => d.close();
